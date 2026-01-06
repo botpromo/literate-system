@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>East Win Demo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body{margin:0;font-family:Arial,sans-serif;background:#070b18;color:#fff}
+.page{max-width:430px;margin:auto;padding:15px;padding-bottom:100px}
+.hidden{display:none}
+.card{background:#020617;border-radius:14px;padding:14px;margin-bottom:12px;border:1px solid #1f2937}
+input,button{width:100%;padding:12px;margin-top:8px;border-radius:10px;border:none}
+input{background:#020617;color:#fff;border:1px solid #1f2937}
+button{background:#2563eb;color:#fff;font-weight:bold;cursor:pointer}
+.timer{font-size:40px;text-align:center;margin:10px 0}
+.colors{display:flex;gap:8px;margin-bottom:10px}
+.green{background:#16a34a;flex:1}
+.red{background:#dc2626;flex:1}
+.violet{background:#7c3aed;flex:1}
+.nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#020617;border-top:1px solid #1f2937}
+.nav div{flex:1;text-align:center;padding:10px;color:#9ca3af}
+.nav .active{color:#38bdf8}
+.circle{width:10px;height:10px;border-radius:50%;display:inline-block;margin-left:6px}
+.popup{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:10}
+.pop{background:#020617;padding:20px;border-radius:14px;text-align:center}
+.win{background:#16a34a}
+.loss{background:#dc2626}
+.logo{text-align:center;font-weight:900;font-size:20px;margin-bottom:10px}
+img{width:100%;border-radius:12px;margin-bottom:10px}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div class="page" id="loginPage">
+<div class="logo">EAST WIN</div>
+<img src="https://radare.arzfun.com/api/tg/photo?id=AgACAgUAAxkBAAELxIhpXQok1nKfbCCL39daMgeWijSpjwACeAxrGxvs6VY3A-Sg6kKNaQEAAwIAA3gAAzgE" alt="Welcome">
+<input id="loginPhone" placeholder="Phone number">
+<input id="loginPass" type="password" placeholder="Password">
+<button onclick="login()">Login</button>
+<p style="text-align:center;margin-top:10px;cursor:pointer" onclick="showRegister()">Create account</p>
+</div>
+
+<!-- REGISTER -->
+<div class="page hidden" id="registerPage">
+<div class="logo">EAST WIN</div>
+<img src="https://radare.arzfun.com/api/tg/photo?id=AgACAgUAAxkBAAELxIhpXQok1nKfbCCL39daMgeWijSpjwACeAxrGxvs6VY3A-Sg6kKNaQEAAwIAA3gAAzgE" alt="Welcome">
+<input id="regPhone" placeholder="Phone number">
+<input id="regPass" type="password" placeholder="Create password">
+<button onclick="register()">Register</button>
+<p style="text-align:center;margin-top:10px;cursor:pointer" onclick="showLogin()">Back to login</p>
+</div>
+
+<!-- APP -->
+<div class="hidden" id="app">
+
+<div class="page" id="gamePage">
+<div class="card flex">
+<div>Wallet ₹<b id="wallet">0</b></div>
+<div style="text-align:right">Period <b id="period"></b></div>
+</div>
+
+<div class="timer" id="timer">60</div>
+
+<div class="colors">
+<button class="green" onclick="selectColor('Green')">GREEN</button>
+<button class="violet" onclick="selectColor('Violet')">VIOLET</button>
+<button class="red" onclick="selectColor('Red')">RED</button>
+</div>
+
+<input id="betAmount" type="number" value="5">
+<button id="betBtn" class="hidden" onclick="placeBet()">BET NOW</button>
+
+<div class="card" id="history"><b>Result History</b></div>
+
+<button style="margin-top:10px;" onclick="shareLink()">Share Game</button>
+</div>
+
+<!-- WALLET -->
+<div class="page hidden" id="walletPage">
+<div class="card">
+<h3>Deposit</h3>
+<input id="depAmt" placeholder="Enter amount">
+<button onclick="depositFlow()">Next</button>
+<h3>Withdraw</h3>
+<input id="wdAmt" placeholder="Enter amount">
+<input id="upiId" placeholder="Enter UPI ID">
+<button onclick="withdrawFlow()">Withdraw</button>
+<p style="font-size:12px;color:#9ca3af">Minimum withdrawal ₹110. After submission, your withdrawal will be processed within 3 hours.</p>
+<div class="card" id="walletHistory"><b>Wallet History</b></div>
+</div>
+</div>
+
+<!-- PROFILE -->
+<div class="page hidden" id="profilePage">
+<div class="card">
+UID: <b id="uid"></b><br>
+Username: <b id="username"></b><br>
+Phone: <b id="phone"></b><br>
+<button onclick="logout()">Logout</button>
+</div>
+</div>
+
+<div class="nav">
+<div class="active" onclick="showPage('gamePage',this)">Game</div>
+<div onclick="showPage('walletPage',this)">Wallet</div>
+<div onclick="showPage('profilePage',this)">Profile</div>
+</div>
+
+<div class="popup" id="popup"><div class="pop" id="popBox"></div></div>
+
+<script>
+let users=JSON.parse(localStorage.getItem("users")||"{}");
+let currentUser=null;
+let selectedColor=null;
+let currentBet=null;
+let time=60;
+
+function showRegister(){loginPage.classList.add("hidden");registerPage.classList.remove("hidden")}
+function showLogin(){registerPage.classList.add("hidden");loginPage.classList.remove("hidden")}
+
+function register(){
+let p=regPhone.value,pass=regPass.value;
+if(users[p]) return alert("Account exists");
+users[p]={pass,wallet:5,uid:"UID"+Date.now(),username:"User"+Math.floor(Math.random()*100000),history:[],walletHistory:[]};
+localStorage.setItem("users",JSON.stringify(users));
+showLogin();
+}
+
+function login(){
+let p=loginPhone.value,pass=loginPass.value;
+if(!users[p]||users[p].pass!==pass) return alert("Invalid login");
+currentUser=p;
+loginPage.classList.add("hidden");app.classList.remove("hidden");
+loadUser();
+}
+
+function loadUser(){
+let u=users[currentUser];
+wallet.innerText=u.wallet;uid.innerText=u.uid;username.innerText=u.username;phone.innerText=currentUser;
+renderHistory();renderWalletHistory();
+}
+
+function selectColor(c){selectedColor=c;betBtn.classList.remove("hidden");betBtn.innerText=`BET NOW (${c})`}
+
+function placeBet(){
+let amt=+betAmount.value,u=users[currentUser];
+if(u.wallet<amt) return alert("Low balance");
+u.wallet-=amt;
+currentBet={color:selectedColor,amt};
+popup("Bet Successfully");
+betBtn.classList.add("hidden");selectedColor=null;
+saveUsers();
+}
+
+function endRound(){
+let colors=["Green","Red","Violet"];
+let r=colors[new Date().getSeconds()%3];
+let u=users[currentUser];
+if(currentBet){
+if(currentBet.color===r){u.wallet+=currentBet.amt*2;popup("YOU WIN ₹"+currentBet.amt*2,"win")}
+else popup("Sorry You Lost","loss");
+currentBet=null;
+}
+let dot=r=="Green"?"#16a34a":r=="Red"?"#dc2626":"#7c3aed";
+u.history.unshift({period:period.innerText,result:r,dot:dot});
+saveUsers();
+renderHistory();
+}
+
+function renderHistory(){
+let h=users[currentUser].history;let html="<b>Result History</b>";
+h.slice(0,10).forEach(x=>{html+=`<div>${x.period} - ${x.result}<span class="circle" style="background:${x.dot}"></span></div>`});
+history.innerHTML=html;
+wallet.innerText=users[currentUser].wallet;
+}
+
+function depositFlow(){
+let amt=+depAmt.value; 
+if(!amt) return alert("Enter amount");
+let utr=prompt("Pay to 8011939582@ibl\nEnter UTR");
+if(!utr) return;
+users[currentUser].wallet+=amt;
+users[currentUser].walletHistory.unshift({type:"Deposit",amount:amt,utr:utr});
+saveUsers();renderWalletHistory();popup("Deposit Success","win");
+}
+
+function withdrawFlow(){
+let amt=+wdAmt.value;if(!amt||amt<110)return alert("Minimum 110");
+if(users[currentUser].wallet<amt) return alert("Low balance");
+let upi=upiId.value;if(!upi) return alert("Enter UPI ID");
+users[currentUser].wallet-=amt;
+users[currentUser].walletHistory.unshift({type:"Withdraw",amount:amt,upi:upi});
+saveUsers();renderWalletHistory();popup("Withdrawal success. Within 3 hours your withdrawal will be processed.","win");
+}
+
+function renderWalletHistory(){
+let h=users[currentUser].walletHistory||[];let html="<b>Wallet History</b>";
+h.slice(0,10).forEach(x=>{html+=`<div>${x.type} ₹${x.amount} ${x.utr||x.upi||''}</div>`});
+walletHistory.innerHTML=html;
+wallet.innerText=users[currentUser].wallet;
+}
+
+function saveUsers(){localStorage.setItem("users",JSON.stringify(users));loadUser();}
+function popup(t,c){popBox.className="pop "+(c||"");popBox.innerText=t;popup.style.display="flex";setTimeout(()=>popup.style.display="none",1500);}
+function showPage(id,el){document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));document.getElementById(id).classList.remove("hidden");document.querySelectorAll(".nav div").forEach(n=>n.classList.remove("active"));if(el) el.classList.add("active")}
+function logout(){location.reload()}
+
+function shareLink(){
+navigator.clipboard.writeText(location.href);
+alert("Game link copied! Share with your friends.");
+}
+
+function updatePeriod(){let d=new Date();period.innerText=d.toISOString().slice(0,10).replace(/-/g,"")+(d.getHours()*60+d.getMinutes());}
+setInterval(()=>{timer.innerText=--time;if(time<=0){time=60;updatePeriod();endRound();}},1000);
+updatePeriod();
+</script>
+
+</body>
+</html>
